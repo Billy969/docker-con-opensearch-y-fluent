@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   opensearch-node1:
     image: opensearchproject/opensearch:latest
@@ -23,7 +25,8 @@ services:
       - 9200:9200
       - 9600:9600
     networks:
-      - opensearch-networks
+      - opensearch-net
+
   opensearch-node2:
     image: opensearchproject/opensearch:latest
     container_name: opensearch-node2
@@ -45,7 +48,7 @@ services:
     volumes:
       - opensearch-data2:/usr/share/opensearch/data
     networks:
-      - opensearch-networks
+      - opensearch-net
 
   opensearch-dashboards:
     image: opensearchproject/opensearch-dashboards:latest
@@ -66,7 +69,7 @@ services:
       - 8080:80
     volumes:
       - nginx-logs:/var/log/nginx
-      - ./default.conf:/etc/nginx/conf.d/default.conf
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - opensearch-net
   
@@ -75,8 +78,8 @@ services:
     container_name: fluentd
     volumes:
       - nginx-logs:/var/log/fluentd
-      - ./fluentd.conf:/fluentd/etc/fluent.conf
-    command: ["/bin/sh", "-c", "apk add build-base ruby-dev && gem install fluentd fluent-plugin-opensearch && fluentd -c /fluentd/etc/fluent.conf -p /fluentd/plugins"]
+      - ./fluent.conf:/fluentd/etc/fluent.conf:ro
+    command: ["/bin/sh", "-c", "apk add --no-cache build-base ruby-dev && gem install fluentd fluent-plugin-opensearch && fluentd -c /fluentd/etc/fluent.conf -p /fluentd/plugins"]
     networks:
       - opensearch-net
 
@@ -84,3 +87,7 @@ volumes:
   opensearch-data1:
   opensearch-data2:
   nginx-logs:
+
+networks:
+  opensearch-net:
+    driver: bridge

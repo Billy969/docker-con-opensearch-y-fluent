@@ -1,0 +1,118 @@
+PUT /events
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "timestamp": { "type": "date" },
+      "location": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "event_type": { "type": "keyword" },
+      "severity": { "type": "keyword" },
+      "user": { "type": "keyword" },
+      "value": { "type": "double" },
+      "message": { "type": "text" }
+    }
+  }
+}
+
+### Bulk insert - pega tal cual (asegúrate de que haya una línea nueva al final)
+POST _bulk
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-10-28T10:12:00Z", "location": "Madrid", "event_type": "login", "severity": "info", "user": "alice", "value": 0.1, "message": "User logged in" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-10-29T11:20:00Z", "location": "Barcelona", "event_type": "error", "severity": "high", "user": "bob", "value": 1.5, "message": "Service failure" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-10-30T09:05:00Z", "location": "Madrid", "event_type": "transaction", "severity": "medium", "user": "carol", "value": 200.0, "message": "Payment processed" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-10-31T15:30:00Z", "location": "Valencia", "event_type": "login", "severity": "info", "user": "dan", "value": 0.0, "message": "User logged in" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-01T08:50:00Z", "location": "Sevilla", "event_type": "error", "severity": "critical", "user": "eve", "value": 2.8, "message": "Database down" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-02T13:00:00Z", "location": "Barcelona", "event_type": "transaction", "severity": "low", "user": "frank", "value": 45.5, "message": "Sale completed" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-02T14:10:00Z", "location": "Madrid", "event_type": "error", "severity": "high", "user": "gina", "value": 0.9, "message": "Timeout on service" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-03T09:25:00Z", "location": "Valencia", "event_type": "transaction", "severity": "medium", "user": "henry", "value": 120.0, "message": "Refund issued" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-03T10:15:00Z", "location": "Barcelona", "event_type": "login", "severity": "info", "user": "irene", "value": 0.0, "message": "User logged in" }
+{ "index": { "_index": "events" } }
+{ "timestamp": "2025-11-03T12:50:00Z", "location": "Sevilla", "event_type": "transaction", "severity": "low", "user": "jack", "value": 75.0, "message": "Purchase completed" }
+
+### Verificaciones y consultas útiles (ejecutar después del bulk)
+
+# Conteo de documentos
+GET /events/_count
+{
+  "query": { "match_all": {} }
+}
+
+# Mostrar los 5 documentos más recientes
+GET /events/_search?size=5
+{
+  "query": { "match_all": {} },
+  "sort": [ { "timestamp": { "order": "desc" } } ]
+}
+
+# Agregación por tipo de evento (top 10)
+GET /events/_search
+{
+  "size": 0,
+  "aggs": {
+    "por_tipo": {
+      "terms": { "field": "event_type", "size": 10 }
+    }
+  }
+}
+
+# Agregación por ubicación (keyword) y conteo
+GET /events/_search
+{
+  "size": 0,
+  "aggs": {
+    "por_ubicacion": {
+      "terms": { "field": "location.keyword", "size": 10 }
+    }
+  }
+}
+
+# Series temporal: eventos por día
+GET /events/_search
+{
+  "size": 0,
+  "aggs": {
+    "por_dia": {
+      "date_histogram": {
+        "field": "timestamp",
+        "calendar_interval": "day"
+      }
+    }
+  }
+}
+
+# Consulta combinada: errores en Barcelona últimos 30 días
+GET /events/_search
+{
+  "query": {
+    "bool": {
+      "must": [
+        { "term": { "event_type": "error" } },
+        { "term": { "location.keyword": "Barcelona" } }
+      ],
+      "filter": [
+        {
+          "range": {
+            "timestamp": {
+              "gte": "now-30d/d",
+              "lte": "now"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
